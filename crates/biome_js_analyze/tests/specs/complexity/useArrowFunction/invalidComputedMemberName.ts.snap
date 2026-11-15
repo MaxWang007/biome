@@ -1,0 +1,513 @@
+---
+source: crates/biome_js_analyze/tests/spec_tests.rs
+expression: invalidComputedMemberName.ts
+---
+# Input
+```ts
+/* should generate diagnostics */
+// https://github.com/biomejs/biome/issues/13128
+// `this` below belongs to the member, the constructor, the static block, or a
+// nested function. The enclosing function expression can still be an arrow function.
+
+const methodBody = function () {
+    return class {
+        greet() {
+            return this;
+        }
+    };
+};
+
+const methodParameter = function () {
+    return class {
+        greet(value = this.fallback) {
+            return value;
+        }
+    };
+};
+
+const setterBody = function () {
+    return class {
+        set greet(value) {
+            this.value = value;
+        }
+    };
+};
+
+const objectMethodBody = function () {
+    return {
+        greet() {
+            return this;
+        },
+    };
+};
+
+const constructorBody = function () {
+    return class {
+        constructor() {
+            this.x = 1;
+        }
+    };
+};
+
+const staticBlock = function () {
+    return class {
+        static {
+            this.x = 1;
+        }
+    };
+};
+
+const nestedFunctionInKey = function () {
+    return class {
+        [function () {
+            return this;
+        }]() {
+            return "hello";
+        }
+    };
+};
+
+const plainFunctionInKey = function () {
+    return class {
+        [function () {
+            return "name";
+        }]() {
+            return 0;
+        }
+    };
+};
+
+const nestedClassInBody = function () {
+    return class {
+        method() {
+            return class {
+                [this.name]() {
+                    return "hello";
+                }
+            };
+        }
+    };
+};
+
+const innerFunction = function () {
+    return class {
+        [this.methodName]() {
+            return function () {
+                return 0;
+            };
+        }
+    };
+};
+
+```
+
+# Diagnostics
+```
+invalidComputedMemberName.ts:6:20 lint/complexity/useArrowFunction  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! This function expression can be turned into an arrow function.
+  
+     4 │ // nested function. The enclosing function expression can still be an arrow function.
+     5 │ 
+   > 6 │ const methodBody = function () {
+       │                    ^^^^^^^^^^^^^
+   > 7 │     return class {
+        ...
+  > 11 │     };
+  > 12 │ };
+       │ ^
+    13 │ 
+    14 │ const methodParameter = function () {
+  
+  i Function expressions that don't use this can be turned into arrow functions.
+  
+  i Safe fix: Use an arrow function instead.
+  
+     4  4 │   // nested function. The enclosing function expression can still be an arrow function.
+     5  5 │   
+     6    │ - const·methodBody·=·function·()·{
+     7    │ - ····return·class·{
+        6 │ + const·methodBody·=·()·=>·class·{
+     8  7 │           greet() {
+     9  8 │               return this;
+    10  9 │           }
+    11    │ - ····};
+    12    │ - };
+       10 │ + ····};
+    13 11 │   
+    14 12 │   const methodParameter = function () {
+  
+
+```
+
+```
+invalidComputedMemberName.ts:14:25 lint/complexity/useArrowFunction  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━
+
+  ! This function expression can be turned into an arrow function.
+  
+    12 │ };
+    13 │ 
+  > 14 │ const methodParameter = function () {
+       │                         ^^^^^^^^^^^^^
+  > 15 │     return class {
+        ...
+  > 19 │     };
+  > 20 │ };
+       │ ^
+    21 │ 
+    22 │ const setterBody = function () {
+  
+  i Function expressions that don't use this can be turned into arrow functions.
+  
+  i Safe fix: Use an arrow function instead.
+  
+    12 12 │   };
+    13 13 │   
+    14    │ - const·methodParameter·=·function·()·{
+    15    │ - ····return·class·{
+       14 │ + const·methodParameter·=·()·=>·class·{
+    16 15 │           greet(value = this.fallback) {
+    17 16 │               return value;
+    18 17 │           }
+    19    │ - ····};
+    20    │ - };
+       18 │ + ····};
+    21 19 │   
+    22 20 │   const setterBody = function () {
+  
+
+```
+
+```
+invalidComputedMemberName.ts:22:20 lint/complexity/useArrowFunction  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━
+
+  ! This function expression can be turned into an arrow function.
+  
+    20 │ };
+    21 │ 
+  > 22 │ const setterBody = function () {
+       │                    ^^^^^^^^^^^^^
+  > 23 │     return class {
+        ...
+  > 27 │     };
+  > 28 │ };
+       │ ^
+    29 │ 
+    30 │ const objectMethodBody = function () {
+  
+  i Function expressions that don't use this can be turned into arrow functions.
+  
+  i Safe fix: Use an arrow function instead.
+  
+    20 20 │   };
+    21 21 │   
+    22    │ - const·setterBody·=·function·()·{
+    23    │ - ····return·class·{
+       22 │ + const·setterBody·=·()·=>·class·{
+    24 23 │           set greet(value) {
+    25 24 │               this.value = value;
+    26 25 │           }
+    27    │ - ····};
+    28    │ - };
+       26 │ + ····};
+    29 27 │   
+    30 28 │   const objectMethodBody = function () {
+  
+
+```
+
+```
+invalidComputedMemberName.ts:30:26 lint/complexity/useArrowFunction  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━
+
+  ! This function expression can be turned into an arrow function.
+  
+    28 │ };
+    29 │ 
+  > 30 │ const objectMethodBody = function () {
+       │                          ^^^^^^^^^^^^^
+  > 31 │     return {
+        ...
+  > 35 │     };
+  > 36 │ };
+       │ ^
+    37 │ 
+    38 │ const constructorBody = function () {
+  
+  i Function expressions that don't use this can be turned into arrow functions.
+  
+  i Safe fix: Use an arrow function instead.
+  
+    28 28 │   };
+    29 29 │   
+    30    │ - const·objectMethodBody·=·function·()·{
+    31    │ - ····return·{
+       30 │ + const·objectMethodBody·=·()·=>·({
+    32 31 │           greet() {
+    33 32 │               return this;
+    34 33 │           },
+    35    │ - ····};
+    36    │ - };
+       34 │ + ····});
+    37 35 │   
+    38 36 │   const constructorBody = function () {
+  
+
+```
+
+```
+invalidComputedMemberName.ts:38:25 lint/complexity/useArrowFunction  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━
+
+  ! This function expression can be turned into an arrow function.
+  
+    36 │ };
+    37 │ 
+  > 38 │ const constructorBody = function () {
+       │                         ^^^^^^^^^^^^^
+  > 39 │     return class {
+        ...
+  > 43 │     };
+  > 44 │ };
+       │ ^
+    45 │ 
+    46 │ const staticBlock = function () {
+  
+  i Function expressions that don't use this can be turned into arrow functions.
+  
+  i Safe fix: Use an arrow function instead.
+  
+    36 36 │   };
+    37 37 │   
+    38    │ - const·constructorBody·=·function·()·{
+    39    │ - ····return·class·{
+       38 │ + const·constructorBody·=·()·=>·class·{
+    40 39 │           constructor() {
+    41 40 │               this.x = 1;
+    42 41 │           }
+    43    │ - ····};
+    44    │ - };
+       42 │ + ····};
+    45 43 │   
+    46 44 │   const staticBlock = function () {
+  
+
+```
+
+```
+invalidComputedMemberName.ts:46:21 lint/complexity/useArrowFunction  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━
+
+  ! This function expression can be turned into an arrow function.
+  
+    44 │ };
+    45 │ 
+  > 46 │ const staticBlock = function () {
+       │                     ^^^^^^^^^^^^^
+  > 47 │     return class {
+        ...
+  > 51 │     };
+  > 52 │ };
+       │ ^
+    53 │ 
+    54 │ const nestedFunctionInKey = function () {
+  
+  i Function expressions that don't use this can be turned into arrow functions.
+  
+  i Safe fix: Use an arrow function instead.
+  
+    44 44 │   };
+    45 45 │   
+    46    │ - const·staticBlock·=·function·()·{
+    47    │ - ····return·class·{
+       46 │ + const·staticBlock·=·()·=>·class·{
+    48 47 │           static {
+    49 48 │               this.x = 1;
+    50 49 │           }
+    51    │ - ····};
+    52    │ - };
+       50 │ + ····};
+    53 51 │   
+    54 52 │   const nestedFunctionInKey = function () {
+  
+
+```
+
+```
+invalidComputedMemberName.ts:54:29 lint/complexity/useArrowFunction  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━
+
+  ! This function expression can be turned into an arrow function.
+  
+    52 │ };
+    53 │ 
+  > 54 │ const nestedFunctionInKey = function () {
+       │                             ^^^^^^^^^^^^^
+  > 55 │     return class {
+        ...
+  > 61 │     };
+  > 62 │ };
+       │ ^
+    63 │ 
+    64 │ const plainFunctionInKey = function () {
+  
+  i Function expressions that don't use this can be turned into arrow functions.
+  
+  i Safe fix: Use an arrow function instead.
+  
+    52 52 │   };
+    53 53 │   
+    54    │ - const·nestedFunctionInKey·=·function·()·{
+    55    │ - ····return·class·{
+       54 │ + const·nestedFunctionInKey·=·()·=>·class·{
+    56 55 │           [function () {
+    57 56 │               return this;
+    ····· │ 
+    59 58 │               return "hello";
+    60 59 │           }
+    61    │ - ····};
+    62    │ - };
+       60 │ + ····};
+    63 61 │   
+    64 62 │   const plainFunctionInKey = function () {
+  
+
+```
+
+```
+invalidComputedMemberName.ts:64:28 lint/complexity/useArrowFunction  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━
+
+  ! This function expression can be turned into an arrow function.
+  
+    62 │ };
+    63 │ 
+  > 64 │ const plainFunctionInKey = function () {
+       │                            ^^^^^^^^^^^^^
+  > 65 │     return class {
+        ...
+  > 71 │     };
+  > 72 │ };
+       │ ^
+    73 │ 
+    74 │ const nestedClassInBody = function () {
+  
+  i Function expressions that don't use this can be turned into arrow functions.
+  
+  i Safe fix: Use an arrow function instead.
+  
+    62 62 │   };
+    63 63 │   
+    64    │ - const·plainFunctionInKey·=·function·()·{
+    65    │ - ····return·class·{
+       64 │ + const·plainFunctionInKey·=·()·=>·class·{
+    66 65 │           [function () {
+    67 66 │               return "name";
+    ····· │ 
+    69 68 │               return 0;
+    70 69 │           }
+    71    │ - ····};
+    72    │ - };
+       70 │ + ····};
+    73 71 │   
+    74 72 │   const nestedClassInBody = function () {
+  
+
+```
+
+```
+invalidComputedMemberName.ts:66:10 lint/complexity/useArrowFunction  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━
+
+  ! This function expression can be turned into an arrow function.
+  
+    64 │ const plainFunctionInKey = function () {
+    65 │     return class {
+  > 66 │         [function () {
+       │          ^^^^^^^^^^^^^
+  > 67 │             return "name";
+  > 68 │         }]() {
+       │         ^
+    69 │             return 0;
+    70 │         }
+  
+  i Function expressions that don't use this can be turned into arrow functions.
+  
+  i Safe fix: Use an arrow function instead.
+  
+    64 64 │   const plainFunctionInKey = function () {
+    65 65 │       return class {
+    66    │ - ········[function·()·{
+    67    │ - ············return·"name";
+    68    │ - ········}]()·{
+       66 │ + ········[()·=>·"name"]()·{
+    69 67 │               return 0;
+    70 68 │           }
+  
+
+```
+
+```
+invalidComputedMemberName.ts:74:27 lint/complexity/useArrowFunction  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━
+
+  ! This function expression can be turned into an arrow function.
+  
+    72 │ };
+    73 │ 
+  > 74 │ const nestedClassInBody = function () {
+       │                           ^^^^^^^^^^^^^
+  > 75 │     return class {
+        ...
+  > 83 │     };
+  > 84 │ };
+       │ ^
+    85 │ 
+    86 │ const innerFunction = function () {
+  
+  i Function expressions that don't use this can be turned into arrow functions.
+  
+  i Safe fix: Use an arrow function instead.
+  
+    72 72 │   };
+    73 73 │   
+    74    │ - const·nestedClassInBody·=·function·()·{
+    75    │ - ····return·class·{
+       74 │ + const·nestedClassInBody·=·()·=>·class·{
+    76 75 │           method() {
+    77 76 │               return class {
+    ····· │ 
+    81 80 │               };
+    82 81 │           }
+    83    │ - ····};
+    84    │ - };
+       82 │ + ····};
+    85 83 │   
+    86 84 │   const innerFunction = function () {
+  
+
+```
+
+```
+invalidComputedMemberName.ts:89:20 lint/complexity/useArrowFunction  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━
+
+  ! This function expression can be turned into an arrow function.
+  
+    87 │     return class {
+    88 │         [this.methodName]() {
+  > 89 │             return function () {
+       │                    ^^^^^^^^^^^^^
+  > 90 │                 return 0;
+  > 91 │             };
+       │             ^
+    92 │         }
+    93 │     };
+  
+  i Function expressions that don't use this can be turned into arrow functions.
+  
+  i Safe fix: Use an arrow function instead.
+  
+    87 87 │       return class {
+    88 88 │           [this.methodName]() {
+    89    │ - ············return·function·()·{
+    90    │ - ················return·0;
+    91    │ - ············};
+       89 │ + ············return·()·=>·0;
+    92 90 │           }
+    93 91 │       };
+  
+
+```

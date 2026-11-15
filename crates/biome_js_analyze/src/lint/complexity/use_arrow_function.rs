@@ -7,12 +7,12 @@ use biome_diagnostics::Severity;
 use biome_js_factory::make;
 use biome_js_semantic::BindingExtensions;
 use biome_js_syntax::{
-    AnyJsExpression, AnyJsFunctionBody, AnyJsStatement, JsConstructorClassMember, JsFunctionBody,
-    JsFunctionDeclaration, JsFunctionExportDefaultDeclaration, JsFunctionExpression,
-    JsGetterClassMember, JsGetterObjectMember, JsMethodClassMember, JsMethodObjectMember, JsModule,
-    JsNewTargetExpression, JsReferenceIdentifier, JsScript, JsSetterClassMember,
-    JsSetterObjectMember, JsStaticInitializationBlockClassMember, JsSyntaxKind, JsThisExpression,
-    T,
+    AnyJsExpression, AnyJsFunctionBody, AnyJsStatement, JsBogusParameter, JsConstructorClassMember,
+    JsFormalParameter, JsFunctionBody, JsFunctionDeclaration, JsFunctionExportDefaultDeclaration,
+    JsFunctionExpression, JsGetterClassMember, JsGetterObjectMember, JsMethodClassMember,
+    JsMethodObjectMember, JsModule, JsNewTargetExpression, JsParameters, JsReferenceIdentifier,
+    JsScript, JsSetterClassMember, JsSetterObjectMember, JsStaticInitializationBlockClassMember,
+    JsSyntaxKind, JsSyntaxNode, JsThisExpression, T,
 };
 use biome_languages::JsFileSource;
 use biome_rowan::{
@@ -54,6 +54,21 @@ declare_lint_rule! {
     /// const f = function() {
     ///     return this.prop;
     /// }
+    /// ```
+    ///
+    /// `this` and `arguments` in a computed member name belong to the enclosing
+    /// function. The name is evaluated when the class or object is created:
+    ///
+    /// ```js
+    /// const factory = {
+    ///     makeClass: function () {
+    ///         return class {
+    ///             [this.methodName]() {
+    ///                 return "hello";
+    ///             }
+    ///         };
+    ///     },
+    /// };
     /// ```
     ///
     /// Named function expressions are ignored:
@@ -112,7 +127,11 @@ impl Rule for UseArrowFunction {
             AnyThisScope::KIND_SET
                 .union(JsThisExpression::KIND_SET)
                 .union(JsNewTargetExpression::KIND_SET)
-                .union(JsReferenceIdentifier::KIND_SET),
+                .union(JsReferenceIdentifier::KIND_SET)
+                .union(JsFunctionBody::KIND_SET)
+                .union(JsParameters::KIND_SET)
+                .union(JsFormalParameter::KIND_SET)
+                .union(JsBogusParameter::KIND_SET),
         );
 
         let AnyThisScope::JsFunctionExpression(function_expression) = scope else {
@@ -153,10 +172,7 @@ impl Rule for UseArrowFunction {
         while let Some(event) = preorder.next() {
             match event {
                 WalkEvent::Enter(node) => {
-                    if node != *root
-                        && let Some(_) = AnyThisScope::cast_ref(&node)
-                    {
-                        // Stop crawling when we hit another function scope.
+                    if hides_enclosing_this(&node, root) {
                         preorder.skip_subtree();
                     } else if matches!(
                         node.kind(),
@@ -305,6 +321,41 @@ fn needs_parentheses(function_expression: &JsFunctionExpression) -> bool {
                     | JsSyntaxKind::JS_IN_EXPRESSION
         )
     })
+}
+
+/// Returns `true` when `node` binds `this` for a scope nested inside `root`.
+///
+/// A class or object method, getter, or setter binds `this` in its parameters
+/// and body. Its computed name and decorators run in the enclosing scope, so
+/// the walk still visits those parts.
+fn hides_enclosing_this(node: &JsSyntaxNode, root: &JsSyntaxNode) -> bool {
+    let kind = node.kind();
+    if matches!(
+        kind,
+        JsSyntaxKind::JS_FUNCTION_BODY
+            | JsSyntaxKind::JS_PARAMETERS
+            | JsSyntaxKind::JS_FORMAL_PARAMETER
+            | JsSyntaxKind::JS_BOGUS_PARAMETER
+    ) {
+        return node
+            .parent()
+            .is_some_and(|parent| parent != *root && AnyThisScope::can_cast(parent.kind()));
+    }
+    node != root && AnyThisScope::can_cast(kind) && !has_enclosing_evaluated_parts(kind)
+}
+
+/// Returns `true` for members whose computed name and decorators are evaluated
+/// outside the member's own `this` binding.
+fn has_enclosing_evaluated_parts(kind: JsSyntaxKind) -> bool {
+    matches!(
+        kind,
+        JsSyntaxKind::JS_GETTER_CLASS_MEMBER
+            | JsSyntaxKind::JS_SETTER_CLASS_MEMBER
+            | JsSyntaxKind::JS_METHOD_CLASS_MEMBER
+            | JsSyntaxKind::JS_GETTER_OBJECT_MEMBER
+            | JsSyntaxKind::JS_SETTER_OBJECT_MEMBER
+            | JsSyntaxKind::JS_METHOD_OBJECT_MEMBER
+    )
 }
 
 declare_node_union! {
